@@ -14,6 +14,18 @@ function hojeISO() {
   return new Date().toISOString().slice(0, 10);
 }
 
+function paraDataISO(raw) {
+  if (!raw) return hojeISO();
+  const str = String(raw).trim();
+  if (str.includes("T")) return str.slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+  if (/^\d{2}\/\d{2}\/\d{4}$/.test(str)) {
+    const [d, m, a] = str.split("/");
+    return `${a}-${m}-${d}`;
+  }
+  return hojeISO();
+}
+
 function showToast(msg) {
   const el = document.getElementById("toast");
   el.textContent = msg;
@@ -36,6 +48,11 @@ function formatarData(raw) {
   if (str.includes("T")) return str.slice(0, 10).split("-").reverse().join("/");
   if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str.split("-").reverse().join("/");
   return str;
+}
+
+function marcarSaidaPadrao() {
+  const radioSaida = document.querySelector('input[name="tipo"][value="Saída"]');
+  if (radioSaida) radioSaida.checked = true;
 }
 
 async function postAppsScript(payload) {
@@ -101,17 +118,23 @@ function renderHistorico() {
   let entradas = 0;
   let saidas = 0;
 
-  const itensMov = state.movimentacoes.map((m) => {
+  const itensMov = state.movimentacoes.map((m, idx) => {
     const tipo = String(getField(m, "Tipo")).trim();
     const valor = Number(getField(m, "Valor") || 0);
     const desc = getField(m, "Descricao", "Descrição") || "Sem descrição";
     const data = getField(m, "Data");
+    const id = String(getField(m, "ID") || "");
+    const linha = Number(getField(m, "Linha", "_linha")) || idx + 2;
 
     if (tipo.toLowerCase() === "entrada") entradas += valor;
     else saidas += valor;
 
     return {
       categoria: "movimentacoes",
+      movIndex: idx,
+      linha,
+      id,
+      editavel: true,
       titulo: desc,
       subtitulo: `${tipo} • ${formatarData(data)}`,
       valorTexto: `${tipo.toLowerCase() === "entrada" ? "+" : "-"} ${brl(valor)}`,
@@ -127,6 +150,7 @@ function renderHistorico() {
 
     return {
       categoria: "emprestimos",
+      editavel: false,
       titulo: `Empréstimo: ${notas}`,
       subtitulo: `Pedido ${brl(req)} • ${formatarData(data)}`,
       valorTexto: brl(total),
@@ -156,10 +180,42 @@ function renderHistorico() {
           <div class="item-title">${item.titulo}</div>
           <div class="item-sub">${item.subtitulo}</div>
         </div>
-        <div class="item-value ${item.classe}">${item.valorTexto}</div>
+        <div class="fixo-right">
+          <div class="item-value ${item.classe}">${item.valorTexto}</div>
+          ${
+            item.editavel
+              ? `<div class="fixo-actions">
+                  <button type="button" class="btn-mini" data-edit-mov="${item.movIndex}" data-linha="${item.linha}">Editar</button>
+                </div>`
+              : ""
+          }
+        </div>
       </div>`
     )
     .join("");
+}
+
+function abrirModalEditarMov(movIndex, linha) {
+  const m = state.movimentacoes[movIndex];
+  if (!m) return;
+
+  const tipoRaw = String(getField(m, "Tipo") || "Saída").trim();
+  const tipoNormalizado =
+    tipoRaw.toLowerCase() === "entrada" ? "Entrada" : "Saída";
+
+  document.getElementById("edit-linha").value = linha;
+  document.getElementById("edit-id").value = String(getField(m, "ID") || "");
+  document.getElementById("edit-valor").value = Number(getField(m, "Valor") || 0);
+  document.getElementById("edit-data").value = paraDataISO(getField(m, "Data"));
+  document.getElementById("edit-descricao").value =
+    getField(m, "Descricao", "Descrição") || "";
+
+  const radio = document.querySelector(
+    `input[name="edit-tipo"][value="${tipoNormalizado}"]`
+  );
+  if (radio) radio.checked = true;
+
+  document.getElementById("modal-editar").classList.remove("hidden");
 }
 
 function renderFixos() {
@@ -246,6 +302,7 @@ function trocarAba(targetId) {
 document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("mov-data").value = hojeISO();
   document.getElementById("emp-data").value = hojeISO();
+  marcarSaidaPadrao();
 
   document.querySelectorAll(".nav-btn").forEach((btn) => {
     btn.addEventListener("click", () => trocarAba(btn.dataset.target));
@@ -259,6 +316,72 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById(id).addEventListener("input", atualizarPreviewEmprestimo);
   });
 
+  // Abrir modal de edição a partir do Histórico
+  document.getElementById("lista-historico").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-edit-mov]");
+    if (!btn) return;
+    abrirModalEditarMov(Number(btn.dataset.editMov), Number(btn.dataset.linha));
+  });
+
+  document.getElementById("btn-fechar-editar")?.addEventListener("click", () => {
+    document.getElementById("modal-editar").classList.add("hidden");
+  });
+
+  document.getElementById("form-editar")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const payload = {
+      acao: "editar_movimentacao",
+      linha: Number(document.getElementById("edit-linha").value),
+      id: document.getElementById("edit-id").value.trim(),
+      tipo: document.querySelector('input[name="edit-tipo"]:checked').value,
+      valor: Number(document.getElementById("edit-valor").value),
+      data: document.getElementById("edit-data").value,
+      descricao: document.getElementById("edit-descricao").value.trim(),
+    };
+
+    try {
+      const data = await postAppsScript(payload);
+      if (data.status === "ok") {
+        document.getElementById("modal-editar").classList.add("hidden");
+        showToast("Movimentação atualizada!");
+        await carregarDados();
+      } else {
+        showToast(data.mensagem || "Erro ao atualizar movimentação.");
+      }
+    } catch {
+      showToast("Falha ao comunicar com o Google Apps Script.");
+    }
+  });
+
+  // Easter Egg DOOM
+  let ciInstance = null;
+  const btnDoom = document.getElementById("btn-doom");
+  const modalDoom = document.getElementById("doom-modal");
+  const btnFecharDoom = document.getElementById("btn-fechar-doom");
+  const dosContainer = document.getElementById("dosbox");
+
+  btnDoom?.addEventListener("click", () => {
+    if (!modalDoom || !dosContainer) return;
+    modalDoom.classList.remove("hidden");
+    if (!ciInstance && typeof Dos !== "undefined") {
+      ciInstance = Dos(dosContainer, {
+        url: "https://cdn.dos.zone/custom/dos/doom.jsdos",
+        autoStart: true,
+      });
+    }
+  });
+
+  btnFecharDoom?.addEventListener("click", () => {
+    if (!modalDoom) return;
+    modalDoom.classList.add("hidden");
+    if (ciInstance && typeof ciInstance.stop === "function") {
+      ciInstance.stop();
+    }
+    if (dosContainer) dosContainer.innerHTML = "";
+    ciInstance = null;
+  });
+
+  // Nova Movimentação
   document.getElementById("form-movimentacao").addEventListener("submit", async (e) => {
     e.preventDefault();
     const payload = {
@@ -274,6 +397,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (data.status === "ok") {
         e.target.reset();
         document.getElementById("mov-data").value = hojeISO();
+        marcarSaidaPadrao();
         showToast("Movimentação salva no Google Sheets!");
         await carregarDados();
       } else {
@@ -284,6 +408,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
+  // Gastos Fixos
   document.getElementById("form-fixo").addEventListener("submit", async (e) => {
     e.preventDefault();
     const idEdicao = document.getElementById("fixo-id").value.trim();
@@ -338,6 +463,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
+  // Empréstimos
   document.getElementById("form-emprestimo").addEventListener("submit", async (e) => {
     e.preventDefault();
     const payload = {
