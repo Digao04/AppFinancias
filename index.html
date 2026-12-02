@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0f172a" />
+    <title>Controle Financeiro</title>
+    <link rel="manifest" href="manifest.json" />
+    <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+    <header class="topbar">
+        <div>
+            <h1>Controle Financeiro</h1>
+            <span id="status-api" class="badge">Conectando...</span>
+        </div>
+        <button id="btn-atualizar" class="icon-btn" title="Recarregar dados">↻</button>
+    </header>
+
+    <main class="container">
+        <!-- ABA 1: HISTORY -->
+        <section id="tab-history" class="tab-content active">
+            <div class="summary-grid">
+                <div class="card stat">
+                    <span class="label">Entradas</span>
+                    <strong id="total-entradas" class="positive">R$ 0,00</strong>
+                </div>
+                <div class="card stat">
+                    <span class="label">Saídas</span>
+                    <strong id="total-saidas" class="negative">R$ 0,00</strong>
+                </div>
+                <div class="card stat full">
+                    <span class="label">Saldo Líquido</span>
+                    <strong id="saldo-liquido">R$ 0,00</strong>
+                </div>
+            </div>
+
+            <div class="section-header">
+                <h2>Histórico Geral</h2>
+                <select id="filtro-historico">
+                    <option value="todos">Todos</option>
+                    <option value="movimentacoes">Movimentações</option>
+                    <option value="emprestimos">Empréstimos</option>
+                </select>
+            </div>
+
+            <div id="lista-historico" class="list"></div>
+        </section>
+
+        <!-- ABA 2: MOVIMENTAÇÃO -->
+        <section id="tab-movimentacao" class="tab-content">
+            <div class="card">
+                <h2>Nova Movimentação</h2>
+                <form id="form-movimentacao" class="form">
+                    <div class="segmented">
+                        <label>
+                            <input type="radio" name="tipo" value="Entrada" checked />
+                            <span>Entrada</span>
+                        </label>
+                        <label>
+                            <input type="radio" name="tipo" value="Saída" />
+                            <span>Saída</span>
+                        </label>
+                    </div>
+
+                    <label class="field">
+                        <span>Valor (R$)</span>
+                        <input type="number" id="mov-valor" step="0.01" min="0.01" placeholder="0,00" required />
+                    </label>
+
+                    <label class="field">
+                        <span>Data</span>
+                        <input type="date" id="mov-data" required />
+                    </label>
+
+                    <label class="field">
+                        <span>Descrição</span>
+                        <input type="text" id="mov-descricao" placeholder="Ex.: Salário, Mercado, Pix..." required />
+                    </label>
+
+                    <button type="submit" class="btn-primary">Salvar Movimentação</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- ABA 3: EMPRÉSTIMOS -->
+        <section id="tab-emprestimos" class="tab-content">
+            <div class="card">
+                <h2>Novo Empréstimo</h2>
+                <form id="form-emprestimo" class="form">
+                    <label class="field">
+                        <span>Valor Requerido (R$)</span>
+                        <input type="number" id="emp-valor" step="0.01" min="0.01" placeholder="1000,00" required />
+                    </label>
+
+                    <div class="row-2">
+                        <label class="field">
+                            <span>Juros (%)</span>
+                            <input type="number" id="emp-juros-pct" step="0.01" min="0" value="0" required />
+                        </label>
+
+                        <label class="field">
+                            <span>Juros Banco (R$)</span>
+                            <input type="number" id="emp-juros-banco" step="0.01" min="0" value="0" />
+                        </label>
+                    </div>
+
+                    <div class="preview-box">
+                        <span>Total Estimado a Pagar</span>
+                        <strong id="emp-preview-total">R$ 0,00</strong>
+                    </div>
+
+                    <label class="field">
+                        <span>Data</span>
+                        <input type="date" id="emp-data" required />
+                    </label>
+
+                    <label class="field">
+                        <span>Notas</span>
+                        <input type="text" id="emp-notas" placeholder="Ex.: Parcelado em 3x, Banco X..." />
+                    </label>
+
+                    <button type="submit" class="btn-primary">Registrar Empréstimo</button>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <nav class="bottom-nav">
+        <button class="nav-btn active" data-target="tab-history">
+            <span>History</span>
+        </button>
+        <button class="nav-btn" data-target="tab-movimentacao">
+            <span>Movimentação</span>
+        </button>
+        <button class="nav-btn" data-target="tab-emprestimos">
+            <span>Empréstimos</span>
+        </button>
+    </nav>
+
+    <script src="app.js"></script>
+</body>
+
+</html>
