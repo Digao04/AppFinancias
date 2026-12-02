@@ -1,4 +1,4 @@
-const CACHE_NAME = "financas-pwa-v4";
+const CACHE_NAME = "financas-pwa-v5";
 const ASSETS = [
   "./",
   "./index.html",
@@ -6,7 +6,8 @@ const ASSETS = [
   "./app.js",
   "./manifest.json",
   "./icon-192.png",
-  "./icon-512.png"
+  "./icon-512.png",
+  "./AmazDooMLeft.ttf"
 ];
 
 self.addEventListener("install", (event) => {
@@ -24,7 +25,14 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
-  if (event.request.url.includes("script.google.com")) return;
+ if (
+    event.request.url.includes("script.google.com") ||
+    event.request.url.includes("js-dos.com") ||
+    event.request.url.includes("dos.zone")
+  ) {
+    return;
+  }
+
   event.respondWith(
     fetch(event.request).catch(() => caches.match(event.request))
   );
