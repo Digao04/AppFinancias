@@ -1,5 +1,5 @@
 const APPS_SCRIPT_URL =
-    "https://script.google.com/macros/s/AKfycby8B77jS_g61-b_REPLACE_WITH_YOUR_1_3_URL/exec";
+    "https://script.google.com/macros/s/AKfycbyKwZMl3x-jHXBGarH9SdZefAe6veIUYub_l7IIi9HTHbpTR1m149kDx5MiK4Yos4teRQ/exec";
 
 let state = {
     movimentacoes: [],
