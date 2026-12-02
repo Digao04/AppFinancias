@@ -1,148 +1,194 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#0f172a" />
-    <title>Controle Financeiro</title>
-    <link rel="manifest" href="manifest.json" />
-    <link rel="stylesheet" href="styles.css" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Controle Financeiro</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="styles.css" />
 </head>
-
 <body>
-    <header class="topbar">
+  <header class="topbar">
+    <div>
+      <h1>Finanças</h1>
+      <span id="status-api" class="status-badge">Conectando...</span>
+    </div>
+    <button id="btn-atualizar" class="btn-icon" title="Atualizar dados">↻</button>
+  </header>
+
+  <main class="container">
+    <!-- ABA 1: NOVA MOVIMENTAÇÃO + GASTOS FIXOS MENSAIS -->
+    <section id="tab-movimentacao" class="tab-content active">
+      <div class="card balance-banner">
         <div>
-            <h1>Controle Financeiro</h1>
-            <span id="status-api" class="badge">Conectando...</span>
+          <span class="balance-label">Saldo Líquido Atual</span>
+          <strong id="saldo-liquido-mov" class="balance-value positive">R$ 0,00</strong>
         </div>
-        <button id="btn-atualizar" class="icon-btn" title="Recarregar dados">↻</button>
-    </header>
+        <span class="balance-hint">Entradas − Saídas</span>
+      </div>
 
-    <main class="container">
-        <!-- ABA 1: HISTORY -->
-        <section id="tab-history" class="tab-content active">
-            <div class="summary-grid">
-                <div class="card stat">
-                    <span class="label">Entradas</span>
-                    <strong id="total-entradas" class="positive">R$ 0,00</strong>
-                </div>
-                <div class="card stat">
-                    <span class="label">Saídas</span>
-                    <strong id="total-saidas" class="negative">R$ 0,00</strong>
-                </div>
-                <div class="card stat full">
-                    <span class="label">Saldo Líquido</span>
-                    <strong id="saldo-liquido">R$ 0,00</strong>
-                </div>
-            </div>
+      <div class="card">
+        <h2>Nova Movimentação</h2>
+        <form id="form-movimentacao" class="form-grid">
+          <div class="radio-group">
+            <label class="radio-pill entrada">
+              <input type="radio" name="tipo" value="Entrada" checked />
+              <span>+ Entrada</span>
+            </label>
+            <label class="radio-pill saida">
+              <input type="radio" name="tipo" value="Saída" />
+              <span>− Saída</span>
+            </label>
+          </div>
 
-            <div class="section-header">
-                <h2>Histórico Geral</h2>
-                <select id="filtro-historico">
-                    <option value="todos">Todos</option>
-                    <option value="movimentacoes">Movimentações</option>
-                    <option value="emprestimos">Empréstimos</option>
-                </select>
-            </div>
+          <label>
+            Valor (R$)
+            <input type="number" id="mov-valor" step="0.01" min="0.01" placeholder="0,00" required />
+          </label>
 
-            <div id="lista-historico" class="list"></div>
-        </section>
+          <label>
+            Data
+            <input type="date" id="mov-data" required />
+          </label>
 
-        <!-- ABA 2: MOVIMENTAÇÃO -->
-        <section id="tab-movimentacao" class="tab-content">
-            <div class="card">
-                <h2>Nova Movimentação</h2>
-                <form id="form-movimentacao" class="form">
-                    <div class="segmented">
-                        <label>
-                            <input type="radio" name="tipo" value="Entrada" checked />
-                            <span>Entrada</span>
-                        </label>
-                        <label>
-                            <input type="radio" name="tipo" value="Saída" />
-                            <span>Saída</span>
-                        </label>
-                    </div>
+          <label>
+            Descrição
+            <input type="text" id="mov-descricao" placeholder="Ex: Salário, Mercado, Pix..." required />
+          </label>
 
-                    <label class="field">
-                        <span>Valor (R$)</span>
-                        <input type="number" id="mov-valor" step="0.01" min="0.01" placeholder="0,00" required />
-                    </label>
+          <button type="submit" class="btn-primary">Salvar Movimentação</button>
+        </form>
+      </div>
 
-                    <label class="field">
-                        <span>Data</span>
-                        <input type="date" id="mov-data" required />
-                    </label>
+      <div class="card" id="card-gastos-fixos">
+        <div class="section-header-row">
+          <div>
+            <h2>Gastos Fixos Mensais</h2>
+            <p class="item-sub">Assinaturas, streaming e parcelas no cartão</p>
+          </div>
+          <div class="total-fixos-box">
+            <span>Total Mensal</span>
+            <strong id="total-fixos" class="warning">R$ 0,00</strong>
+          </div>
+        </div>
 
-                    <label class="field">
-                        <span>Descrição</span>
-                        <input type="text" id="mov-descricao" placeholder="Ex.: Salário, Mercado, Pix..." required />
-                    </label>
+        <form id="form-fixo" class="form-grid">
+          <input type="hidden" id="fixo-id" />
 
-                    <button type="submit" class="btn-primary">Salvar Movimentação</button>
-                </form>
-            </div>
-        </section>
+          <div class="two-cols">
+            <label>
+              Nome / Assinatura
+              <input type="text" id="fixo-nome" placeholder="Ex: Netflix, Cartão Nubank" required />
+            </label>
 
-        <!-- ABA 3: EMPRÉSTIMOS -->
-        <section id="tab-emprestimos" class="tab-content">
-            <div class="card">
-                <h2>Novo Empréstimo</h2>
-                <form id="form-emprestimo" class="form">
-                    <label class="field">
-                        <span>Valor Requerido (R$)</span>
-                        <input type="number" id="emp-valor" step="0.01" min="0.01" placeholder="1000,00" required />
-                    </label>
+            <label>
+              Valor Mensal (R$)
+              <input type="number" id="fixo-valor" step="0.01" min="0.01" placeholder="0,00" required />
+            </label>
+          </div>
 
-                    <div class="row-2">
-                        <label class="field">
-                            <span>Juros (%)</span>
-                            <input type="number" id="emp-juros-pct" step="0.01" min="0" value="0" required />
-                        </label>
+          <label>
+            Categoria
+            <select id="fixo-categoria">
+              <option value="Assinatura / Streaming">Assinatura / Streaming</option>
+              <option value="Cartão de Crédito">Cartão de Crédito</option>
+              <option value="Conta Fixa">Conta Fixa</option>
+            </select>
+          </label>
 
-                        <label class="field">
-                            <span>Juros Banco (R$)</span>
-                            <input type="number" id="emp-juros-banco" step="0.01" min="0" value="0" />
-                        </label>
-                    </div>
+          <div class="form-actions">
+            <button type="submit" id="btn-salvar-fixo" class="btn-secondary">
+              + Adicionar Gasto Fixo
+            </button>
+            <button type="button" id="btn-cancelar-fixo" class="btn-ghost hidden">
+              Cancelar
+            </button>
+          </div>
+        </form>
 
-                    <div class="preview-box">
-                        <span>Total Estimado a Pagar</span>
-                        <strong id="emp-preview-total">R$ 0,00</strong>
-                    </div>
+        <div id="lista-fixos" class="item-list fixos-list"></div>
+      </div>
+    </section>
 
-                    <label class="field">
-                        <span>Data</span>
-                        <input type="date" id="emp-data" required />
-                    </label>
+    <!-- ABA 2: EMPRÉSTIMOS -->
+    <section id="tab-emprestimos" class="tab-content">
+      <div class="card">
+        <h2>Novo Empréstimo</h2>
+        <form id="form-emprestimo" class="form-grid">
+          <label>
+            Valor Requerido (R$)
+            <input type="number" id="emp-valor" step="0.01" min="0.01" placeholder="0,00" required />
+          </label>
 
-                    <label class="field">
-                        <span>Notas</span>
-                        <input type="text" id="emp-notas" placeholder="Ex.: Parcelado em 3x, Banco X..." />
-                    </label>
+          <div class="two-cols">
+            <label>
+              Juros (%)
+              <input type="number" id="emp-juros-pct" step="0.01" min="0" value="0" required />
+            </label>
 
-                    <button type="submit" class="btn-primary">Registrar Empréstimo</button>
-                </form>
-            </div>
-        </section>
-    </main>
+            <label>
+              Juros Banco (R$)
+              <input type="number" id="emp-juros-banco" step="0.01" min="0" value="0" />
+            </label>
+          </div>
 
-    <div id="toast" class="toast hidden"></div>
+          <label>
+            Data
+            <input type="date" id="emp-data" required />
+          </label>
 
-    <nav class="bottom-nav">
-        <button class="nav-btn active" data-target="tab-history">
-            <span>History</span>
-        </button>
-        <button class="nav-btn" data-target="tab-movimentacao">
-            <span>Movimentação</span>
-        </button>
-        <button class="nav-btn" data-target="tab-emprestimos">
-            <span>Empréstimos</span>
-        </button>
-    </nav>
+          <label>
+            Notas / Pessoa
+            <input type="text" id="emp-notas" placeholder="Ex: Empréstimo para João" required />
+          </label>
 
-    <script src="app.js"></script>
+          <div class="preview-box">
+            <span>Total a Receber:</span>
+            <strong id="emp-preview-total" class="warning">R$ 0,00</strong>
+          </div>
+
+          <button type="submit" class="btn-primary">Salvar Empréstimo</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ABA 3: HISTÓRICO -->
+    <section id="tab-history" class="tab-content">
+      <div class="summary-grid">
+        <div class="card summary-card">
+          <span>Entradas</span>
+          <strong id="total-entradas" class="positive">R$ 0,00</strong>
+        </div>
+        <div class="card summary-card">
+          <span>Saídas</span>
+          <strong id="total-saidas" class="negative">R$ 0,00</strong>
+        </div>
+        <div class="card summary-card">
+          <span>Saldo Líquido</span>
+          <strong id="saldo-liquido" class="positive">R$ 0,00</strong>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <select id="filtro-historico">
+          <option value="todos">Todos os registros</option>
+          <option value="movimentacoes">Apenas Movimentações</option>
+          <option value="emprestimos">Apenas Empréstimos</option>
+        </select>
+      </div>
+
+      <div id="lista-historico" class="item-list"></div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-target="tab-movimentacao">Movimentar</button>
+    <button class="nav-btn" data-target="tab-emprestimos">Empréstimos</button>
+    <button class="nav-btn" data-target="tab-history">Histórico</button>
+  </nav>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="app.js"></script>
 </body>
-
 </html>
