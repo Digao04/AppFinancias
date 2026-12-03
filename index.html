@@ -7,7 +7,8 @@
   <title>Controle Financeiro</title>
   <link rel="icon" type="image/png" href="./assets/icons/icon-192.png" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="styles.css" />
+  <!-- O "?v=12" força o navegador a baixar o arquivo novo a cada versão (troque junto com VERSAO_APP no app.js e CACHE_NAME no sw.js). -->
+  <link rel="stylesheet" href="styles.css?v=12" />
 </head>
 <body>
   <header class="topbar">
@@ -155,10 +156,34 @@
           <button type="submit" class="btn-primary">Salvar Empréstimo</button>
         </form>
       </div>
+
+      <div class="card" id="card-lista-emprestimos">
+        <h2>Histórico de Empréstimos</h2>
+
+        <div class="mini-stats">
+          <div class="mini-stat">
+            <span>A receber</span>
+            <strong id="emp-total-pendente" class="negative">R$ 0,00</strong>
+          </div>
+          <div class="mini-stat">
+            <span>Já recebido</span>
+            <strong id="emp-total-pago" class="positive">R$ 0,00</strong>
+          </div>
+        </div>
+
+        <div id="aviso-script" class="aviso hidden"></div>
+        <div id="lista-emprestimos" class="item-list"></div>
+      </div>
     </section>
 
-    <!-- ABA 3: HISTÓRICO -->
+    <!-- ABA 3: HISTÓRICO (só movimentações) -->
     <section id="tab-history" class="tab-content">
+      <div class="filtro-mes">
+        <button type="button" id="mes-anterior" class="btn-icon" title="Mês anterior" aria-label="Mês anterior">‹</button>
+        <select id="filtro-mes" aria-label="Mês"></select>
+        <button type="button" id="mes-proximo" class="btn-icon" title="Próximo mês" aria-label="Próximo mês">›</button>
+      </div>
+
       <div class="summary-grid">
         <div class="card summary-card">
           <span>Entradas</span>
@@ -174,16 +199,10 @@
         </div>
       </div>
 
-      <div class="filter-bar">
-        <select id="filtro-historico">
-          <option value="todos">Todos os registros</option>
-          <option value="movimentacoes">Apenas Movimentações</option>
-          <option value="emprestimos">Apenas Empréstimos</option>
-        </select>
-      </div>
-
       <div id="lista-historico" class="item-list"></div>
     </section>
+
+    <p class="versao"><span id="versao"></span> · <button type="button" id="btn-sair" class="link-btn">Sair</button></p>
   </main>
 
   <nav class="bottom-nav">
@@ -194,11 +213,37 @@
 
   <div id="toast" class="toast hidden"></div>
 
+  <!-- TELA DE LOGIN -->
+  <div id="tela-login" class="doom-overlay hidden">
+    <div class="card modal-card">
+      <h2>Entrar</h2>
+      <p class="item-sub login-ajuda">
+        Cole a URL da implantação do Apps Script (termina em <b>/exec</b>) e a senha que está no Code.gs.
+      </p>
+      <form id="form-login" class="form-grid">
+        <label>
+          URL do Apps Script
+          <input type="url" id="login-url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" required />
+        </label>
+        <label>
+          Senha
+          <input type="password" id="login-senha" autocomplete="current-password" required />
+        </label>
+        <label class="check-linha">
+          <input type="checkbox" id="login-lembrar" checked />
+          <span>Salvar login neste aparelho</span>
+        </label>
+        <div id="login-erro" class="login-erro hidden"></div>
+        <button type="submit" class="btn-primary">Entrar</button>
+      </form>
+    </div>
+  </div>
+
   <!-- MODAL: EDITAR MOVIMENTAÇÃO -->
   <div id="modal-editar" class="doom-overlay hidden">
-    <div class="card" style="width: 100%; max-width: 440px; max-height: 90vh; overflow-y: auto;">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-        <h2 style="margin: 0;">Editar Movimentação</h2>
+    <div class="card modal-card">
+      <div class="modal-head">
+        <h2>Editar Movimentação</h2>
         <button type="button" id="btn-fechar-editar" class="btn-icon">✕</button>
       </div>
       <form id="form-editar" class="form-grid">
@@ -230,6 +275,53 @@
     </div>
   </div>
 
+  <!-- MODAL: EDITAR EMPRÉSTIMO -->
+  <div id="modal-emprestimo" class="doom-overlay hidden">
+    <div class="card modal-card">
+      <div class="modal-head">
+        <h2>Editar Empréstimo</h2>
+        <button type="button" id="btn-fechar-emprestimo" class="btn-icon">✕</button>
+      </div>
+      <form id="form-editar-emprestimo" class="form-grid">
+        <input type="hidden" id="emp-edit-id" />
+
+        <label>
+          Valor Requerido (R$)
+          <input type="number" id="emp-edit-valor" step="0.01" min="0.01" required />
+        </label>
+
+        <div class="two-cols">
+          <label>
+            Juros (%)
+            <input type="number" id="emp-edit-juros-pct" step="0.01" min="0" required />
+          </label>
+
+          <label>
+            Juros Banco (R$)
+            <input type="number" id="emp-edit-juros-banco" step="0.01" min="0" />
+          </label>
+        </div>
+
+        <label>
+          Data
+          <input type="date" id="emp-edit-data" required />
+        </label>
+
+        <label>
+          Notas / Pessoa
+          <input type="text" id="emp-edit-notas" required />
+        </label>
+
+        <div class="preview-box">
+          <span>Total a Receber:</span>
+          <strong id="emp-edit-preview-total" class="warning">R$ 0,00</strong>
+        </div>
+
+        <button type="submit" class="btn-primary">Salvar Alterações</button>
+      </form>
+    </div>
+  </div>
+
   <!-- MODAL: DOOM -->
   <div id="doom-modal" class="doom-overlay hidden">
     <div class="doom-box">
@@ -242,6 +334,6 @@
     </div>
   </div>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=12"></script>
 </body>
 </html>
