@@ -1,4 +1,4 @@
-const CACHE_NAME = "financas-pwa-v16";
+const CACHE_NAME = "financas-pwa-v17";
 const ASSETS = [
   "./",
   "./index.html",
@@ -6,8 +6,7 @@ const ASSETS = [
   "./app.js",
   "./manifest.json",
   "./assets/icons/icon-192.png",
-  "./assets/icons/icon-512.png",
-  "./assets/fonts/AmazDooMLeft.ttf"
+  "./assets/icons/icon-512.png"
 ];
 
 self.addEventListener("install", (event) => {
