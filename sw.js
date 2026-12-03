@@ -1,6 +1,6 @@
-const CACHE_NAME = "financas-pwa-v8";
+const CACHE_NAME = "financas-pwa-v9";
 const ASSETS = [
- "./",
+  "./",
   "./index.html",
   "./styles.css",
   "./app.js",
@@ -12,7 +12,12 @@ const ASSETS = [
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)));
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) =>
+      // Se algum arquivo estiver faltando no GitHub, não pode derrubar a instalação inteira
+      Promise.all(ASSETS.map((url) => cache.add(url).catch(() => {})))
+    )
+  );
 });
 
 self.addEventListener("activate", (event) => {
@@ -25,7 +30,7 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
- if (
+  if (
     event.request.url.includes("script.google.com") ||
     event.request.url.includes("js-dos.com") ||
     event.request.url.includes("dos.zone")
