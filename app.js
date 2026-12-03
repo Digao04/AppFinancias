@@ -2,7 +2,7 @@
 // Elas são digitadas na tela de login e, se você marcar "Salvar login", ficam guardadas só no aparelho.
 
 // Versão deste app (aparece no rodapé) e a menor versão do Code.gs que ele aceita.
-const VERSAO_APP = 15;
+const VERSAO_APP = 16;
 const VERSAO_SCRIPT_MINIMA = 6;
 
 const CHAVE_LOGIN = "financas:login:v1";
@@ -1071,6 +1071,17 @@ document.addEventListener("DOMContentLoaded", () => {
         if (r.ok) await carregarDados(["emprestimos", "movimentacoes"]);
       }
     });
+  });
+
+  // DOOM: carrega o jogo do Internet Archive só quando abre, e descarrega ao sair
+  const DOOM_URL = "https://archive.org/embed/doom_20221019";
+  $("btn-doom").addEventListener("click", () => {
+    $("doom-frame").src = DOOM_URL;
+    abrirModal("doom-modal");
+  });
+  $("btn-fechar-doom").addEventListener("click", () => {
+    fecharModal("doom-modal");
+    $("doom-frame").src = "about:blank";
   });
 
   // Lista de empréstimos: Editar e Pago

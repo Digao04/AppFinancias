@@ -7,8 +7,8 @@
   <title>Controle Financeiro</title>
   <link rel="icon" type="image/png" href="./assets/icons/icon-192.png" />
   <link rel="manifest" href="manifest.json" />
-  <!-- O "?v=15" força o navegador a baixar o arquivo novo a cada versão (troque junto com VERSAO_APP no app.js e CACHE_NAME no sw.js). -->
-  <link rel="stylesheet" href="styles.css?v=15" />
+  <!-- O "?v=16" força o navegador a baixar o arquivo novo a cada versão (troque junto com VERSAO_APP no app.js e CACHE_NAME no sw.js). -->
+  <link rel="stylesheet" href="styles.css?v=16" />
 </head>
 <body>
   <header class="topbar">
@@ -17,6 +17,7 @@
       <span id="status-api" class="status-badge">Conectando...</span>
     </div>
     <div class="topbar-actions">
+      <button type="button" id="btn-doom" class="btn-icon btn-doom" title="Jogar DOOM">DOOM</button>
       <button type="button" id="btn-atualizar" class="btn-icon" title="Atualizar dados">↻</button>
     </div>
   </header>
@@ -238,6 +239,24 @@
     </div>
   </div>
 
+  <!-- DOOM (Internet Archive) -->
+  <div id="doom-modal" class="overlay hidden">
+    <div class="doom-box">
+      <div class="doom-header">
+        <span>💀 DOOM.EXE</span>
+        <button type="button" id="btn-fechar-doom" class="btn-mini danger">Sair</button>
+      </div>
+      <iframe
+        id="doom-frame"
+        class="doom-screen"
+        title="DOOM"
+        allow="autoplay; fullscreen; gamepad"
+        allowfullscreen
+      ></iframe>
+      <p class="doom-dica">Clique na tela do jogo para começar. Precisa de teclado: setas para andar, Ctrl para atirar, Espaço para abrir portas.</p>
+    </div>
+  </div>
+
   <!-- MODAL: EDITAR MOVIMENTAÇÃO -->
   <div id="modal-editar" class="overlay hidden">
     <div class="card modal-card">
@@ -321,6 +340,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=15"></script>
+  <script src="app.js?v=16"></script>
 </body>
 </html>
