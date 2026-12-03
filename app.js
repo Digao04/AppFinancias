@@ -2,7 +2,7 @@
 // Elas são digitadas na tela de login e, se você marcar "Salvar login", ficam guardadas só no aparelho.
 
 // Versão deste app (aparece no rodapé) e a menor versão do Code.gs que ele aceita.
-const VERSAO_APP = 12;
+const VERSAO_APP = 13;
 const VERSAO_SCRIPT_MINIMA = 5;
 
 const CHAVE_LOGIN = "financas:login:v1";
@@ -474,7 +474,13 @@ function todasMovimentacoes() {
 }
 
 function montarFiltroMes(itens) {
-  const meses = new Set([mesAtual()]);
+  // Sempre os últimos 12 meses, mais qualquer mês mais antigo que tenha lançamentos
+  const meses = new Set();
+  const hoje = new Date();
+  for (let i = 0; i < 12; i++) {
+    const d = new Date(hoje.getFullYear(), hoje.getMonth() - i, 1);
+    meses.add(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
+  }
   itens.forEach(({ m }) => {
     const chave = isoOuVazio(getField(m, "Data")).slice(0, 7);
     if (chave) meses.add(chave);
@@ -852,84 +858,6 @@ function renderTudo() {
 }
 
 /* =====================================================================
-   DOOM (js-dos rodando dentro da página)
-   ===================================================================== */
-
-const JSDOS_JS = "https://v8.js-dos.com/latest/js-dos.js";
-const JSDOS_CSS = "https://v8.js-dos.com/latest/js-dos.css";
-const DOOM_BUNDLE = "https://cdn.dos.zone/custom/dos/doom.jsdos";
-const DOOM_FALLBACK_URL = "https://dos.zone/player/?bundleUrl=" + DOOM_BUNDLE;
-
-let doomPlayer = null;
-let doomCarregando = false;
-let doomFechando = Promise.resolve();
-
-function carregarJsDos() {
-  if (window.Dos) return Promise.resolve();
-  return new Promise((resolve, reject) => {
-    if (!document.querySelector("link[data-jsdos]")) {
-      const css = document.createElement("link");
-      css.rel = "stylesheet";
-      css.href = JSDOS_CSS;
-      css.dataset.jsdos = "1";
-      document.head.appendChild(css);
-    }
-    const s = document.createElement("script");
-    s.src = JSDOS_JS;
-    s.onload = () => (window.Dos ? resolve() : reject(new Error("js-dos sem Dos")));
-    s.onerror = () => reject(new Error("Não carregou o js-dos"));
-    document.head.appendChild(s);
-  });
-}
-
-// Confere se o jogo está no ar. Só falha se não houver rede/CORS ou der 404.
-async function verificarBundleDoom() {
-  const res = await fetch(DOOM_BUNDLE, { method: "HEAD" });
-  if (res.status === 404) throw new Error("Jogo não encontrado");
-}
-
-function fecharDoom() {
-  fecharModal("doom-modal");
-  const player = doomPlayer;
-  doomPlayer = null;
-  doomFechando = (async () => {
-    try {
-      if (player && typeof player.stop === "function") await player.stop();
-    } catch {
-      /* já estava parado */
-    }
-    $("doom-container").innerHTML = "";
-  })();
-  return doomFechando;
-}
-
-async function abrirDoom() {
-  const msg = $("doom-msg");
-  abrirModal("doom-modal");
-  await doomFechando; // o js-dos pede para esperar o stop() antes de reusar o elemento
-  if (doomPlayer || doomCarregando) return;
-
-  doomCarregando = true;
-  msg.textContent = "Carregando DOOM...";
-  msg.classList.remove("hidden");
-  try {
-    await verificarBundleDoom();
-    await carregarJsDos();
-    if ($("doom-modal").classList.contains("hidden")) return; // fechou enquanto carregava
-    const box = $("doom-container");
-    box.innerHTML = "";
-    doomPlayer = window.Dos(box, { url: DOOM_BUNDLE });
-    msg.classList.add("hidden");
-  } catch {
-    msg.innerHTML =
-      `Não consegui carregar o DOOM aqui dentro.<br>` +
-      `<a href="${DOOM_FALLBACK_URL}" target="_blank" rel="noopener">Abrir em outra aba</a>`;
-  } finally {
-    doomCarregando = false;
-  }
-}
-
-/* =====================================================================
    Ligações da tela
    ===================================================================== */
 
@@ -967,7 +895,7 @@ document.addEventListener("DOMContentLoaded", () => {
     $(id).addEventListener("input", () => atualizarPreviewEmprestimo("emp-edit"));
   });
 
-  // Modais de edição: fecham no ✕, tocando fora ou com Esc (o DOOM não, para não fechar sem querer)
+  // Modais de edição: fecham no ✕, tocando fora ou com Esc
   const modaisEdicao = ["modal-editar", "modal-emprestimo"];
   $("btn-fechar-editar").addEventListener("click", () => fecharModal("modal-editar"));
   $("btn-fechar-emprestimo").addEventListener("click", () => fecharModal("modal-emprestimo"));
@@ -979,10 +907,6 @@ document.addEventListener("DOMContentLoaded", () => {
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") modaisEdicao.forEach(fecharModal);
   });
-
-  // DOOM
-  $("btn-doom").addEventListener("click", abrirDoom);
-  $("btn-fechar-doom").addEventListener("click", fecharDoom);
 
   // Histórico: abrir a edição de uma movimentação
   $("lista-historico").addEventListener("click", (e) => {

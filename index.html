@@ -7,8 +7,8 @@
   <title>Controle Financeiro</title>
   <link rel="icon" type="image/png" href="./assets/icons/icon-192.png" />
   <link rel="manifest" href="manifest.json" />
-  <!-- O "?v=12" força o navegador a baixar o arquivo novo a cada versão (troque junto com VERSAO_APP no app.js e CACHE_NAME no sw.js). -->
-  <link rel="stylesheet" href="styles.css?v=12" />
+  <!-- O "?v=13" força o navegador a baixar o arquivo novo a cada versão (troque junto com VERSAO_APP no app.js e CACHE_NAME no sw.js). -->
+  <link rel="stylesheet" href="styles.css?v=13" />
 </head>
 <body>
   <header class="topbar">
@@ -17,7 +17,6 @@
       <span id="status-api" class="status-badge">Conectando...</span>
     </div>
     <div class="topbar-actions">
-      <button type="button" id="btn-doom" class="btn-icon btn-doom" title="Executar DOOM">DOOM</button>
       <button type="button" id="btn-atualizar" class="btn-icon" title="Atualizar dados">↻</button>
     </div>
   </header>
@@ -214,7 +213,7 @@
   <div id="toast" class="toast hidden"></div>
 
   <!-- TELA DE LOGIN -->
-  <div id="tela-login" class="doom-overlay hidden">
+  <div id="tela-login" class="overlay hidden">
     <div class="card modal-card">
       <h2>Entrar</h2>
       <p class="item-sub login-ajuda">
@@ -240,7 +239,7 @@
   </div>
 
   <!-- MODAL: EDITAR MOVIMENTAÇÃO -->
-  <div id="modal-editar" class="doom-overlay hidden">
+  <div id="modal-editar" class="overlay hidden">
     <div class="card modal-card">
       <div class="modal-head">
         <h2>Editar Movimentação</h2>
@@ -276,7 +275,7 @@
   </div>
 
   <!-- MODAL: EDITAR EMPRÉSTIMO -->
-  <div id="modal-emprestimo" class="doom-overlay hidden">
+  <div id="modal-emprestimo" class="overlay hidden">
     <div class="card modal-card">
       <div class="modal-head">
         <h2>Editar Empréstimo</h2>
@@ -322,18 +321,6 @@
     </div>
   </div>
 
-  <!-- MODAL: DOOM -->
-  <div id="doom-modal" class="doom-overlay hidden">
-    <div class="doom-box">
-      <div class="doom-header">
-        <span>💀 DOOM.EXE</span>
-        <button type="button" id="btn-fechar-doom" class="btn-mini danger">Sair</button>
-      </div>
-      <div id="doom-msg" class="doom-msg hidden"></div>
-      <div id="doom-container" class="doom-screen"></div>
-    </div>
-  </div>
-
-  <script src="app.js?v=12"></script>
+  <script src="app.js?v=13"></script>
 </body>
 </html>

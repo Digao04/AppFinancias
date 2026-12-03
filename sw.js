@@ -1,4 +1,4 @@
-const CACHE_NAME = "financas-pwa-v12";
+const CACHE_NAME = "financas-pwa-v13";
 const ASSETS = [
   "./",
   "./index.html",
@@ -6,8 +6,7 @@ const ASSETS = [
   "./app.js",
   "./manifest.json",
   "./assets/icons/icon-192.png",
-  "./assets/icons/icon-512.png",
-  "./assets/fonts/AmazDooMLeft.ttf"
+  "./assets/icons/icon-512.png"
 ];
 
 self.addEventListener("install", (event) => {
@@ -34,7 +33,7 @@ self.addEventListener("activate", (event) => {
 // Rede primeiro; se não houver internet, usa a cópia guardada.
 // O pedido sempre revalida com o servidor (cache: "no-cache"): o GitHub Pages deixa o navegador
 // guardar os arquivos por 10 minutos, e sem isso uma atualização demorava esse tempo para aparecer.
-// Pedidos para outros sites (Google Apps Script, js-dos, DOOM...) não passam por aqui.
+// Pedidos para outros sites (como o Google Apps Script) não passam por aqui.
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
