@@ -2,8 +2,8 @@
 // Elas são digitadas na tela de login e, se você marcar "Salvar login", ficam guardadas só no aparelho.
 
 // Versão deste app (aparece no rodapé) e a menor versão do Code.gs que ele aceita.
-const VERSAO_APP = 14;
-const VERSAO_SCRIPT_MINIMA = 5;
+const VERSAO_APP = 15;
+const VERSAO_SCRIPT_MINIMA = 6;
 
 const CHAVE_LOGIN = "financas:login:v1";
 const CHAVE_CACHE = "financas:dados:v2";
@@ -470,7 +470,21 @@ function todasMovimentacoes() {
       idx: -1,
       pendente: true,
     }));
-  return [...daPlanilha, ...daFila];
+  // Empréstimo feito sem internet: a Saída dele também aparece como pendente
+  const saidasEmp = pendentes("criar_emprestimo")
+    .filter((p) => !ids.has("sai-" + p.id_cliente))
+    .map((p) => ({
+      m: {
+        ID: "sai-" + p.id_cliente,
+        Data: p.data,
+        Tipo: "Saída",
+        Valor: p.valor_requerido,
+        Descricao: p.notas ? `Empréstimo concedido: ${p.notas}` : "Empréstimo concedido",
+      },
+      idx: -1,
+      pendente: true,
+    }));
+  return [...daPlanilha, ...daFila, ...saidasEmp];
 }
 
 // Os meses do filtro vão de dezembro de 2026 até dezembro de 2028.
@@ -1034,6 +1048,7 @@ document.addEventListener("DOMContentLoaded", () => {
   $("form-emprestimo").addEventListener("submit", async (e) => {
     e.preventDefault();
     const form = e.target;
+    const valorReq = Number($("emp-valor").value) || 0;
     await comBotaoOcupado(form.querySelector('button[type="submit"]'), "Salvando...", async () => {
       const r = await enviar(
         {
@@ -1052,8 +1067,8 @@ document.addEventListener("DOMContentLoaded", () => {
         form.reset();
         $("emp-data").value = hojeISO();
         atualizarPreviewEmprestimo("emp");
-        showToast(r.ok ? `Empréstimo salvo! Total: ${brl(r.data.total_calculado)}` : avisoFila);
-        if (r.ok) await carregarDados(["emprestimos"]);
+        showToast(r.ok ? `Empréstimo salvo! Saída de ${brl(valorReq)} lançada no histórico.` : avisoFila);
+        if (r.ok) await carregarDados(["emprestimos", "movimentacoes"]);
       }
     });
   });
