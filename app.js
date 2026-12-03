@@ -354,21 +354,21 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // Easter Egg DOOM
-  let ciInstance = null;
-  const btnDoom = document.getElementById("btn-doom");
-  const modalDoom = document.getElementById("doom-modal");
-  const btnFecharDoom = document.getElementById("btn-fechar-doom");
-  const dosContainer = document.getElementById("dosbox");
+  const DOOM_URL =
+    "https://dos.zone/player/?bundleUrl=https://cdn.dos.zone/custom/dos/doom.jsdos?anonymous=1";
 
-  btnDoom?.addEventListener("click", () => {
-    if (!modalDoom || !dosContainer) return;
-    modalDoom.classList.remove("hidden");
-    if (!ciInstance && typeof Dos !== "undefined") {
-      ciInstance = Dos(dosContainer, {
-        url: "https://cdn.dos.zone/custom/dos/doom.jsdos",
-        autoStart: true,
-      });
+  document.getElementById("btn-doom")?.addEventListener("click", () => {
+    const frame = document.getElementById("dosbox");
+    if (frame && !frame.src.includes("dos.zone")) {
+      frame.src = DOOM_URL;
     }
+    document.getElementById("doom-modal")?.classList.remove("hidden");
+  });
+
+  document.getElementById("btn-fechar-doom")?.addEventListener("click", () => {
+    const frame = document.getElementById("dosbox");
+    document.getElementById("doom-modal")?.classList.add("hidden");
+    if (frame) frame.src = "about:blank";
   });
 
   btnFecharDoom?.addEventListener("click", () => {
