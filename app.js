@@ -158,19 +158,38 @@ function renderHistorico() {
     };
   });
 
+  const num = (v) => {
+    if (typeof v === "number") return v;
+    // aceita "1.234,56" e "1234.56"
+    const s = String(v ?? "").trim();
+    if (!s) return 0;
+    const n = s.includes(",") ? Number(s.replace(/\./g, "").replace(",", ".")) : Number(s);
+    return isFinite(n) ? n : 0;
+  };
+
   const itensEmp = state.emprestimos.map((e) => {
-    const req = Number(getField(e, "Valor_Requerido", "Valor Requerido") || 0);
-    const total = Number(getField(e, "Total_Calculado", "Total Calculado") || req);
-    const notas = getField(e, "Notas") || "Empréstimo registrado";
+    const req = num(getField(e, "Valor_Requerido", "Valor Requerido", "Valor"));
+    const pct = num(getField(e, "Juros_Percentual", "Juros Percentual", "Juros (%)", "Juros_%", "Juros"));
+    const banco = num(getField(e, "Juros_Banco", "Juros Banco", "Juros_Banco_Valor", "Juros Banco (R$)"));
+    const jurosValor = req * (pct / 100);
+    const totalPlanilha = num(getField(e, "Total_Calculado", "Total Calculado", "Total"));
+    const total = totalPlanilha || req + jurosValor + banco;
+    const notas = String(getField(e, "Notas", "Descricao", "Descrição") || "").trim() || "Empréstimo registrado";
     const data = getField(e, "Data");
 
     return {
       categoria: "emprestimos",
       editavel: false,
       titulo: `Empréstimo: ${notas}`,
-      subtitulo: `Pedido ${brl(req)} • ${formatarData(data)}`,
+      subtitulo: `Empréstimo • ${formatarData(data)}`,
       valorTexto: brl(total),
       classe: "warning",
+      detalhes: [
+        ["Valor requerido", brl(req)],
+        [`Juros (${pct.toLocaleString("pt-BR")}%)`, brl(jurosValor)],
+        ["Juros do banco", brl(banco)],
+        ["Valor final", brl(total)],
+      ],
     };
   });
 
@@ -195,6 +214,13 @@ function renderHistorico() {
         <div>
           <div class="item-title">${esc(item.titulo)}</div>
           <div class="item-sub">${esc(item.subtitulo)}</div>
+          ${
+            item.detalhes
+              ? `<dl class="item-detalhes">${item.detalhes
+                  .map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`)
+                  .join("")}</dl>`
+              : ""
+          }
         </div>
         <div class="fixo-right">
           <div class="item-value ${item.classe}">${item.valorTexto}</div>
@@ -370,22 +396,63 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // Easter Egg DOOM
-  const DOOM_URL =
-    "https://dos.zone/player/?bundleUrl=https://cdn.dos.zone/custom/dos/doom.jsdos?anonymous=1";
+  // Roda o js-dos direto na página (sem iframe do dos.zone, que costuma ser bloqueado).
+  const JSDOS_JS = "https://v8.js-dos.com/latest/js-dos.js";
+  const JSDOS_CSS = "https://v8.js-dos.com/latest/js-dos.css";
+  const DOOM_BUNDLE = "https://cdn.dos.zone/custom/dos/doom.jsdos";
+  const DOOM_FALLBACK_URL = "https://dos.zone/player/?bundleUrl=" + DOOM_BUNDLE;
+  let doomPlayer = null;
 
-  document.getElementById("btn-doom")?.addEventListener("click", () => {
-    const frame = document.getElementById("dosbox");
-    if (frame && !frame.src.includes("dos.zone")) {
-      frame.src = DOOM_URL;
-    }
-    document.getElementById("doom-modal")?.classList.remove("hidden");
-  });
+  function carregarJsDos() {
+    if (window.Dos) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      if (!document.querySelector("link[data-jsdos]")) {
+        const css = document.createElement("link");
+        css.rel = "stylesheet";
+        css.href = JSDOS_CSS;
+        css.dataset.jsdos = "1";
+        document.head.appendChild(css);
+      }
+      const s = document.createElement("script");
+      s.src = JSDOS_JS;
+      s.onload = () => (window.Dos ? resolve() : reject(new Error("js-dos sem Dos")));
+      s.onerror = () => reject(new Error("Não carregou o js-dos"));
+      document.head.appendChild(s);
+    });
+  }
 
-  document.getElementById("btn-fechar-doom")?.addEventListener("click", () => {
-    const frame = document.getElementById("dosbox");
+  function fecharDoom() {
     document.getElementById("doom-modal")?.classList.add("hidden");
-    if (frame) frame.src = "about:blank";
+    try {
+      if (doomPlayer && typeof doomPlayer.stop === "function") doomPlayer.stop();
+    } catch {}
+    doomPlayer = null;
+    const box = document.getElementById("doom-container");
+    if (box) box.innerHTML = "";
+  }
+
+  document.getElementById("btn-doom")?.addEventListener("click", async () => {
+    const modal = document.getElementById("doom-modal");
+    const box = document.getElementById("doom-container");
+    const msg = document.getElementById("doom-msg");
+    modal.classList.remove("hidden");
+    if (doomPlayer) return; // já está rodando
+
+    msg.textContent = "Carregando DOOM...";
+    msg.classList.remove("hidden");
+    try {
+      await carregarJsDos();
+      box.innerHTML = "";
+      doomPlayer = window.Dos(box, { url: DOOM_BUNDLE });
+      msg.classList.add("hidden");
+    } catch (err) {
+      msg.innerHTML =
+        `Não consegui carregar o DOOM aqui dentro.<br>` +
+        `<a href="${DOOM_FALLBACK_URL}" target="_blank" rel="noopener">Abrir em outra aba</a>`;
+    }
   });
+
+  document.getElementById("btn-fechar-doom")?.addEventListener("click", fecharDoom);
 
   // Nova Movimentação
   document.getElementById("form-movimentacao").addEventListener("submit", async (e) => {
