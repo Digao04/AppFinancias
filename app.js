@@ -2,7 +2,7 @@
 // Elas são digitadas na tela de login e, se você marcar "Salvar login", ficam guardadas só no aparelho.
 
 // Versão deste app (aparece no rodapé) e a menor versão do Code.gs que ele aceita.
-const VERSAO_APP = 13;
+const VERSAO_APP = 14;
 const VERSAO_SCRIPT_MINIMA = 5;
 
 const CHAVE_LOGIN = "financas:login:v1";
@@ -473,20 +473,35 @@ function todasMovimentacoes() {
   return [...daPlanilha, ...daFila];
 }
 
-function montarFiltroMes(itens) {
-  // Sempre os últimos 12 meses, mais qualquer mês mais antigo que tenha lançamentos
+// Os meses do filtro vão de dezembro de 2026 até dezembro de 2028.
+// Nada antes de dez/2026; depois de 2028, só aparecem meses que tenham lançamento (ou o mês atual).
+const PRIMEIRO_MES = "2026-12";
+const ULTIMO_MES_FIXO = "2028-12";
+
+function mesesDoFiltro(itens) {
   const meses = new Set();
-  const hoje = new Date();
-  for (let i = 0; i < 12; i++) {
-    const d = new Date(hoje.getFullYear(), hoje.getMonth() - i, 1);
-    meses.add(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
+  let [ano, mes] = PRIMEIRO_MES.split("-").map(Number);
+  for (;;) {
+    const chave = `${ano}-${String(mes).padStart(2, "0")}`;
+    if (chave > ULTIMO_MES_FIXO) break;
+    meses.add(chave);
+    mes++;
+    if (mes > 12) {
+      mes = 1;
+      ano++;
+    }
   }
   itens.forEach(({ m }) => {
     const chave = isoOuVazio(getField(m, "Data")).slice(0, 7);
-    if (chave) meses.add(chave);
+    if (chave > ULTIMO_MES_FIXO) meses.add(chave);
   });
-  if (filtroMes && filtroMes !== "todos") meses.add(filtroMes);
-  const lista = [...meses].sort().reverse(); // mais recente primeiro
+  if (mesAtual() > ULTIMO_MES_FIXO) meses.add(mesAtual());
+  return [...meses].sort().reverse(); // mais recente primeiro
+}
+
+function montarFiltroMes(itens) {
+  const lista = mesesDoFiltro(itens);
+  if (filtroMes !== "todos" && !lista.includes(filtroMes)) filtroMes = lista[lista.length - 1];
 
   const sel = $("filtro-mes");
   sel.innerHTML =
@@ -511,7 +526,7 @@ function mudarMes(passo) {
 }
 
 function renderHistorico() {
-  if (!filtroMes) filtroMes = mesAtual();
+  if (!filtroMes) filtroMes = mesAtual() < PRIMEIRO_MES ? PRIMEIRO_MES : mesAtual();
   const itens = todasMovimentacoes();
 
   // Saldo geral (todas as datas) para o banner da aba Movimentar
