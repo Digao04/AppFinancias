@@ -10,8 +10,24 @@ let state = {
 const brl = (v) =>
   Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
+// Escapa texto vindo da planilha antes de colocar em innerHTML
+// (evita que "<", "&" etc. numa descrição quebrem o layout).
+const esc = (v) =>
+  String(v ?? "").replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  }[c]));
+
+// Data de hoje no fuso do aparelho. toISOString() usa UTC e, no Brasil,
+// depois das 21h já devolveria o dia seguinte.
 function hojeISO() {
-  return new Date().toISOString().slice(0, 10);
+  const d = new Date();
+  const mes = String(d.getMonth() + 1).padStart(2, "0");
+  const dia = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${mes}-${dia}`;
 }
 
 function paraDataISO(raw) {
@@ -177,8 +193,8 @@ function renderHistorico() {
       (item) => `
       <div class="item-card">
         <div>
-          <div class="item-title">${item.titulo}</div>
-          <div class="item-sub">${item.subtitulo}</div>
+          <div class="item-title">${esc(item.titulo)}</div>
+          <div class="item-sub">${esc(item.subtitulo)}</div>
         </div>
         <div class="fixo-right">
           <div class="item-value ${item.classe}">${item.valorTexto}</div>
@@ -242,14 +258,14 @@ function renderFixos() {
       return `
       <div class="item-card fixo-item">
         <div>
-          <div class="item-title">${nome}</div>
-          <div class="item-sub">${categoria}</div>
+          <div class="item-title">${esc(nome)}</div>
+          <div class="item-sub">${esc(categoria)}</div>
         </div>
         <div class="fixo-right">
           <div class="item-value warning">${brl(valor)}</div>
           <div class="fixo-actions">
-            <button type="button" class="btn-mini" data-action="editar" data-id="${id}">Editar</button>
-            <button type="button" class="btn-mini danger" data-action="excluir" data-id="${id}">Excluir</button>
+            <button type="button" class="btn-mini" data-action="editar" data-id="${esc(id)}">Editar</button>
+            <button type="button" class="btn-mini danger" data-action="excluir" data-id="${esc(id)}">Excluir</button>
           </div>
         </div>
       </div>`;
@@ -369,16 +385,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const frame = document.getElementById("dosbox");
     document.getElementById("doom-modal")?.classList.add("hidden");
     if (frame) frame.src = "about:blank";
-  });
-
-  btnFecharDoom?.addEventListener("click", () => {
-    if (!modalDoom) return;
-    modalDoom.classList.add("hidden");
-    if (ciInstance && typeof ciInstance.stop === "function") {
-      ciInstance.stop();
-    }
-    if (dosContainer) dosContainer.innerHTML = "";
-    ciInstance = null;
   });
 
   // Nova Movimentação
