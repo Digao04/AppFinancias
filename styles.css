@@ -460,3 +460,32 @@ select {
   border-radius: 8px;
   overflow: hidden;
 }
+/* Empréstimos no histórico */
+.item-detalhes {
+  margin-top: 8px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 14px;
+}
+.item-detalhes dt {
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+.item-detalhes dd {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+/* DOOM rodando dentro do app */
+.doom-msg {
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-align: center;
+  padding: 16px 8px;
+}
+.doom-msg a {
+  color: var(--primary);
+}
+.doom-screen {
+  position: relative;
+}
