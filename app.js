@@ -2,8 +2,8 @@
 // Elas são digitadas na tela de login e, se você marcar "Salvar login", ficam guardadas só no aparelho.
 
 // Versão deste app (aparece no rodapé) e a menor versão do Code.gs que ele aceita.
-const VERSAO_APP = 17;
-const VERSAO_SCRIPT_MINIMA = 6;
+const VERSAO_APP = 18;
+const VERSAO_SCRIPT_MINIMA = 7;
 
 const CHAVE_LOGIN = "financas:login:v1";
 const CHAVE_CACHE = "financas:dados:v2";
@@ -942,6 +942,26 @@ document.addEventListener("DOMContentLoaded", () => {
     const btn = e.target.closest("button[data-edit-mov]");
     if (!btn || btn.disabled) return;
     abrirModalEditarMov(Number(btn.dataset.editMov), Number(btn.dataset.linha));
+  });
+
+  // Excluir movimentação (precisa de internet)
+  $("btn-excluir-mov").addEventListener("click", async (e) => {
+    if (!confirm("Excluir esta movimentação? Isso não pode ser desfeito.")) return;
+    await comBotaoOcupado(e.currentTarget, "Excluindo...", async () => {
+      const r = await enviar(
+        {
+          acao: "excluir_movimentacao",
+          linha: Number($("edit-linha").value),
+          id: $("edit-id").value.trim(),
+        },
+        "Erro ao excluir movimentação."
+      );
+      if (r.ok) {
+        fecharModal("modal-editar");
+        showToast("Movimentação excluída!");
+        await carregarDados(["movimentacoes"]);
+      }
+    });
   });
 
   // Editar movimentação (precisa de internet)
