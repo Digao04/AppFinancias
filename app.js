@@ -2,7 +2,7 @@
 // Elas são digitadas na tela de login e, se você marcar "Salvar login", ficam guardadas só no aparelho.
 
 // Versão deste app (aparece no rodapé) e a menor versão do Code.gs que ele aceita.
-const VERSAO_APP = 18;
+const VERSAO_APP = 19;
 const VERSAO_SCRIPT_MINIMA = 7;
 
 const CHAVE_LOGIN = "financas:login:v1";
