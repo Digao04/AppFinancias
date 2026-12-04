@@ -1,6 +1,6 @@
 {
-  "name": "Controle Financeiro",
-  "short_name": "Finanças",
+  "name": "Like the Maya and Aztecs",
+  "short_name": "LtMA",
   "description": "Aplicativo pessoal para controle de movimentações, empréstimos e gastos fixos mensais integrado ao Google Sheets.",
   "start_url": "./index.html",
   "display": "standalone",
